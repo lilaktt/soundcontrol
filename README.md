@@ -145,6 +145,7 @@ Quilt uses the same JAR as Fabric. Install only the file matching your Minecraft
 
 | Minecraft | Fabric / Quilt | NeoForge | Forge |
 |---|:---:|:---:|:---:|
+| 26.4 | Yes | — | — |
 | 26.3 | Yes | Yes | — |
 | 26.2 | Yes | Yes | — |
 | 26.1.x | Yes | Yes | — |

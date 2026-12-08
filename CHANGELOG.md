@@ -1,3 +1,7 @@
+## Sound Control 1.7.0 for Minecraft 26.4
+
+- Ported to Minecraft 26.4 (Fabric and Quilt).
+
 ## Sound Control 1.7.0
 
 ### New

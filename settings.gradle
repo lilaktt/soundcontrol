@@ -19,6 +19,7 @@ include 'fabric-1.21.9'
 include 'fabric-26.1'
 include 'fabric-26.2'
 include 'fabric-26.3'
+include 'fabric-26.4'
 
 include 'neoforge-1.20.1'
 include 'neoforge-1.21.1'
