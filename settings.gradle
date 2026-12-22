@@ -29,5 +29,6 @@ include 'neoforge-1.21.11'
 include 'neoforge-26.1'
 include 'neoforge-26.2'
 include 'neoforge-26.3'
+include 'neoforge-26.4'
 
 rootProject.name = 'soundcontrol'

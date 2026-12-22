@@ -79,9 +79,8 @@ public class ProfileNameScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent input) {
-        int key = input.key();
-        if ((key == 257 || key == 335) && this.confirmButton.active) { confirm(); return true; }
-        if (key == 256) { this.onClose(); return true; }
+        if (input.isConfirmation() && this.confirmButton.active) { confirm(); return true; }
+        if (input.isEscape()) { this.onClose(); return true; }
         return super.keyPressed(input);
     }
 

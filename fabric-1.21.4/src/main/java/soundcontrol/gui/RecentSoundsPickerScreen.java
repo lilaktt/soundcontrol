@@ -67,6 +67,7 @@ public class RecentSoundsPickerScreen extends Screen {
 
     void refreshList() {
         this.soundList.clear();
+        this.soundList.longest = longestName();
         for (RecentSound s : getRecentSounds()) this.soundList.add(new RecentSoundEntry(s, this));
     }
 
@@ -88,19 +89,25 @@ public class RecentSoundsPickerScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        int key = keyCode;
-        if (key == 256) { this.close(); return true; }
+        if (keyCode == 256) { this.close(); return true; }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override public void close() { SoundConfig.flush(); Compat.setScreen(this.parent); }
     @Override public boolean shouldPause() { return false; }
 
+    private int longestName() {
+        int longest = 0;
+        for (RecentSound s : getRecentSounds()) longest = Math.max(longest, this.textRenderer.getWidth(s.soundId.substring(s.soundId.indexOf(':') + 1)));
+        return longest;
+    }
+
     private static class RecentSoundList extends ElementListWidget<RecentSoundEntry> {
         RecentSoundList(MinecraftClient client, int width, int height, int y, int itemHeight) {
             super(client, width, height, y, itemHeight);
         }
-        @Override public int getRowWidth() { return Math.max(300, Math.min(380, this.width - 16)); }
+        int longest;
+        @Override public int getRowWidth() { return SoundListWidget.fitRow(this.width, this.longest + 226, 340); }
         @Override protected int getScrollbarX() { return this.getRowLeft() + this.getRowWidth() + 4; }
         @Override protected void drawMenuListBackground(DrawContext context) {}
         @Override protected void drawHeaderAndFooterSeparators(DrawContext context) {}
@@ -227,8 +234,7 @@ public class RecentSoundsPickerScreen extends Screen {
             int nameWidth = btnX - x - 8;
 
             String raw = sound.soundId.substring(sound.soundId.indexOf(':') + 1);
-            String display = font.trimToWidth(raw, nameWidth);
-            if (display.length() < raw.length()) display = font.trimToWidth(raw, nameWidth - font.getWidth("...")) + "...";
+            String display = SoundListWidget.fitName(raw, nameWidth);
             boolean showCopied = System.currentTimeMillis() - this.copiedAt < 2000;
             context.drawText(font, display, x + 2, y + 3, showCopied ? 0xFF55FF55 : 0xFFFFFFFF, true);
             if (showCopied) context.drawText(font, "✔", x + 2 + font.getWidth(display) + 4, y + 3, 0xFF55FF55, true);

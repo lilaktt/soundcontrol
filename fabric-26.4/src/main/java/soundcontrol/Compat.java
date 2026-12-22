@@ -99,7 +99,7 @@ public final class Compat {
         return id == null ? null : id.toString();
     }
 
-    public static void setScreen(Screen screen) { client().setScreenAndShow(screen); }
+    public static void setScreen(Screen screen) { client().gui.setScreen(screen); }
     public static boolean noScreen() { return client().gui.screen() == null; }
 
     public static void overlay(String key, Object... args) {
@@ -163,6 +163,48 @@ public final class Compat {
                     entity.getX(), entity.getY(), entity.getZ(), false);
         }
         return null;
+    }
+
+    public static final int ICON_POWER_ON = 0, ICON_POWER_OFF = 1, ICON_EYE = 2, ICON_EYE_OFF = 3, ICON_SPHERE = 4,
+            ICON_BOX = 5, ICON_NOTE = 6, ICON_TRASH = 7, ICON_PIN = 8, ICON_PLUS = 9, ICON_CONFIRM = 10, ICON_ANCHOR = 11, ICON_CLOCK = 12;
+    private static final Identifier ICONS = Identifier.fromNamespaceAndPath("soundcontrol", "textures/gui/anchor_icons.png");
+
+    public static void icon(net.minecraft.client.gui.GuiGraphicsExtractor g, int index, int x, int y) {
+        g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, ICONS, x, y, index * 16.0F, 0.0F, 16, 16, 208, 16);
+    }
+
+    public static void batch(net.minecraft.client.gui.GuiGraphicsExtractor g, Runnable drawing) {
+        drawing.run();
+    }
+
+    public static void line(net.minecraft.client.gui.GuiGraphicsExtractor g, float x0, float y0, float x1, float y1, float width, int color) {
+        float length = (float) Math.hypot(x1 - x0, y1 - y0);
+        if (length < 0.01F) return;
+        float angle = (float) Math.atan2(y1 - y0, x1 - x0);
+        var pose = g.pose();
+        pose.pushMatrix();
+        pose.translate(x0, y0);
+        pose.rotate(angle);
+        pose.translate(0.0F, -width / 2);
+        pose.scale(length, width);
+        g.fill(0, 0, 1, 1, color);
+        pose.popMatrix();
+    }
+
+    public static boolean rayClear(double x0, double y0, double z0, double x1, double y1, double z1) {
+        if (client().level == null || client().player == null) return true;
+        var hit = client().level.clip(new net.minecraft.world.level.ClipContext(new net.minecraft.world.phys.Vec3(x0, y0, z0), new net.minecraft.world.phys.Vec3(x1, y1, z1),
+                net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, client().player));
+        return hit.getType() == HitResult.Type.MISS;
+    }
+
+    public static double surface(int x, int y, int z) {
+        if (client().level == null) return Double.NaN;
+        var pos = new net.minecraft.core.BlockPos(x, y, z);
+        BlockState state = client().level.getBlockState(pos);
+        var shape = state.getCollisionShape(client().level, pos);
+        if (!shape.isEmpty()) return y + shape.max(net.minecraft.core.Direction.Axis.Y);
+        return state.getFluidState().isEmpty() ? Double.NaN : y + 0.9;
     }
 
     public static Frame frame() {

@@ -166,6 +166,7 @@ public final class Compat {
         return null;
     }
 
+@ICON_METHOD@
     public static Frame frame() {
 @FRAME@
     }

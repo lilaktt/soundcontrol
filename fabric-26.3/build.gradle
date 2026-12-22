@@ -4,7 +4,7 @@ plugins {
     id 'maven-publish'
 }
 
-version = "1.7.0-26.3"
+version = "1.7.1-26.3"
 
 base {
     archivesName = "soundcontrol-fabric-26.3"

@@ -3,7 +3,7 @@ plugins {
     id 'fabric-loom' version '1.15.5'
 }
 
-version = "1.7.0-1.21"
+version = "1.7.1-1.21"
 
 base {
     archivesName = "soundcontrol-fabric-1.21"

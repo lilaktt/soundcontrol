@@ -23,6 +23,8 @@ public class SoundControlScreen extends Screen {
 
     private final Screen parent;
     private TextFieldWidget searchBox;
+    private ButtonWidget anchorButton;
+    private ButtonWidget recentButton;
     private SoundListWidget soundList;
     private ModListWidget modList;
     private ProfileListWidget profileList;
@@ -119,14 +121,15 @@ public class SoundControlScreen extends Screen {
             reloadSounds();
         }).dimensions(fx + (fw + 4) * 2, this.height - 28, fw, 20).build());
 
+        this.anchorButton = null;
         if (Compat.inWorld()) {
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("⚓"),
+            this.anchorButton = this.addDrawableChild(ButtonWidget.builder(Text.empty(),
                     b -> Compat.setScreen(new SoundAnchorScreen(this)))
                 .dimensions(this.width - 50, this.height - 28, 20, 20)
                 .tooltip(Tooltip.of(Text.translatable("text.soundcontrol.anchors.title"))).build());
         }
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("🕒"),
+        this.recentButton = this.addDrawableChild(ButtonWidget.builder(Text.empty(),
                 b -> Compat.setScreen(new RecentSoundsPickerScreen(this)))
             .dimensions(this.width - 26, this.height - 28, 20, 20)
             .tooltip(Tooltip.of(Text.translatable("text.soundcontrol.recent.title"))).build());
@@ -185,6 +188,8 @@ public class SoundControlScreen extends Screen {
         ctx.fill(PROFILE_W, LIST_TOP, this.width - (this.modList != null ? MOD_W : 0), listBottom(), LIST_PANEL);
         if (this.modList != null) ctx.fill(this.width - MOD_W, LIST_TOP, this.width, listBottom(), PANEL);
         super.render(ctx, mouseX, mouseY, delta);
+        if (this.anchorButton != null) Compat.icon(ctx, Compat.ICON_ANCHOR, this.anchorButton.getX() + 2, this.anchorButton.getY() + 2);
+        if (this.recentButton != null) Compat.icon(ctx, Compat.ICON_CLOCK, this.recentButton.getX() + 2, this.recentButton.getY() + 2);
 
         ctx.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 8, 0xFFFFFFFF);
         ctx.drawText(this.textRenderer, Text.translatable("text.soundcontrol.profiles.title"), 6, 56, 0xFFCCCCDD, true);
@@ -207,9 +212,8 @@ public class SoundControlScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyInput input) {
-        int key = input.key();
-        if (key == 256 && this.shouldCloseOnEsc()) { this.close(); return true; }
-        if (this.searchBox.isFocused() && key != 258) return this.searchBox.keyPressed(input) || true;
+        if (input.isEscape() && this.shouldCloseOnEsc()) { this.close(); return true; }
+        if (this.searchBox.isFocused() && !input.isTab()) return this.searchBox.keyPressed(input) || true;
         return super.keyPressed(input);
     }
 

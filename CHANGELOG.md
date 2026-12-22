@@ -1,3 +1,19 @@
+## Sound Control 1.7.1
+
+### New
+- NeoForge 26.4 support.
+- Redesigned Sound Anchors menu with clear labels, hints and simple pixel icons.
+- Zone borders are easier to see: a line along the ground, the sphere or box outline, and a label with the name, size and number of sounds.
+- "Global" button in the anchor editor to add a whole group at once, such as all footsteps or block breaking.
+- Box zones line up with block borders at any size.
+- Sound names use the free space in the list, so long names are no longer cut off when there is room.
+
+### Fixes
+- Fixed a crash on recent NeoForge 26.3 builds.
+- Escape and Enter work again in the mod's menus on Minecraft 26.3 and 26.4.
+- Fixed a black flash and lag when switching between the mod's menus on Minecraft 26.2–26.4.
+- Fixed zone outlines shifting away from the blocks when the field of view changes, for example while sprinting, on Minecraft 1.21–1.21.11.
+
 ## Sound Control 1.7.0 for Minecraft 26.4
 
 - Ported to Minecraft 26.4 (Fabric and Quilt).

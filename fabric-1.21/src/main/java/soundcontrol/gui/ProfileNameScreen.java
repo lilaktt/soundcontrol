@@ -78,9 +78,8 @@ public class ProfileNameScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        int key = keyCode;
-        if ((key == 257 || key == 335) && this.confirmButton.active) { confirm(); return true; }
-        if (key == 256) { this.close(); return true; }
+        if ((keyCode == 257 || keyCode == 335) && this.confirmButton.active) { confirm(); return true; }
+        if (keyCode == 256) { this.close(); return true; }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 

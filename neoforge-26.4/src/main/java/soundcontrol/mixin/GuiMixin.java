@@ -1,0 +1,21 @@
+package soundcontrol.mixin;
+
+import net.minecraft.client.gui.Hud;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import soundcontrol.anchor.SoundAnchorRenderer;
+import soundcontrol.render.SoundLookupRenderer;
+import soundcontrol.render.SoundWorldRenderer;
+
+@Mixin(Hud.class)
+public class GuiMixin {
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void soundcontrol$renderOverlays(GuiGraphicsExtractor context, CallbackInfo ci) {
+        SoundWorldRenderer.render(context);
+        SoundLookupRenderer.render(context);
+        SoundAnchorRenderer.render(context);
+    }
+}

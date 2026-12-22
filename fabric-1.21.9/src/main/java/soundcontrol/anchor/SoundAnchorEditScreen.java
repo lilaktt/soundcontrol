@@ -5,6 +5,7 @@ import soundcontrol.Compat;
 import soundcontrol.SoundConfig;
 import soundcontrol.gui.AllSoundsPickerScreen;
 import soundcontrol.gui.SoundControlScreen;
+import soundcontrol.gui.SoundListWidget;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.widget.SliderWidget;
@@ -34,29 +35,33 @@ public class SoundAnchorEditScreen extends Screen {
 
     @Override
     protected void init() {
-        this.searchBox = new TextFieldWidget(this.textRenderer, this.width / 2 - 90, 18, 180, 16, Text.translatable("text.soundcontrol.anchors.search"));
+        this.searchBox = new TextFieldWidget(this.textRenderer, this.width / 2 - 90, 29, 180, 16, Text.translatable("text.soundcontrol.anchors.search"));
         this.searchBox.setMaxLength(256);
         this.searchBox.setText(this.searchQuery);
         this.searchBox.setChangedListener(query -> { this.searchQuery = query; loadSounds(); });
         this.addDrawableChild(this.searchBox);
 
-        this.soundList = new AnchorSoundList(this.client, this.width, this.height - 88, 40, 25);
+        this.soundList = new AnchorSoundList(this.client, this.width, this.height - 98, 50, 25);
         this.addDrawableChild(this.soundList);
 
-        int footerWidth = Math.min(360, this.width - 20), footerX = (this.width - footerWidth) / 2, buttonWidth = (footerWidth - 12) / 4;
+        int footerWidth = Math.min(460, this.width - 20), footerX = (this.width - footerWidth) / 2, buttonWidth = (footerWidth - 16) / 5;
+        this.addDrawableChild(ButtonWidget.builder(Text.translatable("text.soundcontrol.anchors.global"),
+            button -> Compat.setScreen(new AllSoundsPickerScreen(this, this.anchor, AllSoundsPickerScreen.Source.GLOBAL)))
+            .dimensions(footerX, this.height - 42, buttonWidth, 20)
+            .tooltip(Tooltip.of(Text.translatable("text.soundcontrol.anchors.tip.global"))).build());
         this.addDrawableChild(ButtonWidget.builder(Text.translatable("text.soundcontrol.anchors.recent"),
-            button -> Compat.setScreen(new AllSoundsPickerScreen(this, this.anchor, true)))
-            .dimensions(footerX, this.height - 42, buttonWidth, 20).build());
-        this.addDrawableChild(ButtonWidget.builder(Text.translatable("text.soundcontrol.anchors.browse"),
-            button -> Compat.setScreen(new AllSoundsPickerScreen(this, this.anchor, false)))
+            button -> Compat.setScreen(new AllSoundsPickerScreen(this, this.anchor, AllSoundsPickerScreen.Source.RECENT)))
             .dimensions(footerX + buttonWidth + 4, this.height - 42, buttonWidth, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.translatable("text.soundcontrol.anchors.browse"),
+            button -> Compat.setScreen(new AllSoundsPickerScreen(this, this.anchor, AllSoundsPickerScreen.Source.ALL)))
+            .dimensions(footerX + 2 * (buttonWidth + 4), this.height - 42, buttonWidth, 20).build());
         this.addDrawableChild(ButtonWidget.builder(Text.translatable("text.soundcontrol.anchors.clear"), button -> {
             this.anchor.getSoundOverrides().clear();
             SoundConfig.saveSettings();
             loadSounds();
-        }).dimensions(footerX + 2 * (buttonWidth + 4), this.height - 42, buttonWidth, 20).build());
+        }).dimensions(footerX + 3 * (buttonWidth + 4), this.height - 42, buttonWidth, 20).build());
         this.addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, button -> this.close())
-            .dimensions(footerX + 3 * (buttonWidth + 4), this.height - 42, buttonWidth, 20).build());
+            .dimensions(footerX + 4 * (buttonWidth + 4), this.height - 42, buttonWidth, 20).build());
 
         loadSounds();
     }
@@ -64,11 +69,13 @@ public class SoundAnchorEditScreen extends Screen {
     public void loadSounds() {
         if (this.soundList == null) return;
         this.soundList.clear();
+        this.soundList.longest = 0;
         String lowerQuery = this.searchQuery.toLowerCase(Locale.ROOT);
         List<String> ids = new ArrayList<>(this.anchor.getSoundOverrides().keySet());
         Collections.sort(ids);
         for (String id : ids) {
-            if (id.toLowerCase(Locale.ROOT).contains(lowerQuery)) this.soundList.add(new AnchorSoundEntry(id, this.anchor, this));
+            this.soundList.longest = Math.max(this.soundList.longest, this.textRenderer.getWidth(SoundListWidget.displayName(id)));
+            if (SoundListWidget.matches(id, lowerQuery)) this.soundList.add(new AnchorSoundEntry(id, this.anchor, this));
         }
     }
 
@@ -79,9 +86,13 @@ public class SoundAnchorEditScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, this.width, this.height, SoundControlScreen.BACKDROP);
-        context.fill(0, 40, this.width, this.height - 48, SoundControlScreen.LIST_PANEL);
+        context.fill(0, 50, this.width, this.height - 48, SoundControlScreen.LIST_PANEL);
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 5, 0xFF55FFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 5, 0xFFFFFFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("text.soundcontrol.anchors.edit_hint"), this.width / 2, 16, 0xFFA0A0A0);
+        if (this.searchQuery.isEmpty()) {
+            context.drawText(this.textRenderer, Text.translatable("text.soundcontrol.anchors.search_hint"), this.searchBox.getX() + 4, this.searchBox.getY() + 4, 0xFF6A6F78, true);
+        }
         if (this.soundList.children().isEmpty()) {
             context.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("text.soundcontrol.anchors.no_sounds"), this.width / 2, this.height / 2, 0xFF888888);
         }
@@ -99,7 +110,8 @@ public class SoundAnchorEditScreen extends Screen {
         AnchorSoundList(MinecraftClient client, int width, int height, int y, int itemHeight) {
             super(client, width, height, y, itemHeight);
         }
-        @Override public int getRowWidth() { return Math.min(360, this.width - 24); }
+        int longest;
+        @Override public int getRowWidth() { return SoundListWidget.fitRow(this.width, this.longest + 194, 360); }
         @Override protected int getScrollbarX() { return this.getRowLeft() + getRowWidth() + 4; }
         @Override protected void drawMenuListBackground(DrawContext context) {}
         @Override protected void drawHeaderAndFooterSeparators(DrawContext context) {}
@@ -144,9 +156,7 @@ public class SoundAnchorEditScreen extends Screen {
             var font = MinecraftClient.getInstance().textRenderer;
             int controlX = x + this.parentScreen.soundList.getRowWidth() - 182;
             int maxW = Math.max(20, controlX - x - 5);
-            String display = font.trimToWidth(this.soundId, maxW);
-            if (display.length() < this.soundId.length()) display = font.trimToWidth(this.soundId, maxW - font.getWidth("...")) + "...";
-            context.drawText(font, display, x + 2, y + 6, this.soundId.startsWith("#global:") ? 0xFFFFAA00 : 0xFFFFFFFF, true);
+            context.drawText(font, SoundListWidget.fitName(this.soundId, maxW), x + 2, y + 6, this.soundId.startsWith("#global:") ? 0xFFFFAA00 : 0xFFFFFFFF, true);
             this.muteButton.setX(controlX); this.muteButton.setY(y);
             this.muteButton.render(context, mouseX, mouseY, tickDelta);
             this.slider.setX(controlX + 55); this.slider.setY(y);

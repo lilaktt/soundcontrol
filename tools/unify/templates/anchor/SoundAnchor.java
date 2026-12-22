@@ -67,12 +67,14 @@ public class SoundAnchor {
         return !getDimension().isEmpty() && getDimension().equals(normalizeDimension(value));
     }
 
-    public double minX() { return getX() - getBoxW() / 2.0; }
-    public double maxX() { return getX() + getBoxW() / 2.0; }
-    public double minY() { return getY() - getBoxH() / 2.0; }
-    public double maxY() { return getY() + getBoxH() / 2.0; }
-    public double minZ() { return getZ() - getBoxD() / 2.0; }
-    public double maxZ() { return getZ() + getBoxD() / 2.0; }
+    public double minX() { return blockEdge(getX(), getBoxW()); }
+    public double maxX() { return minX() + getBoxW(); }
+    public double minY() { return blockEdge(getY(), getBoxH()); }
+    public double maxY() { return minY() + getBoxH(); }
+    public double minZ() { return blockEdge(getZ(), getBoxD()); }
+    public double maxZ() { return minZ() + getBoxD(); }
+
+    private static double blockEdge(double center, int size) { return Math.floor(center - size / 2.0 + 0.5); }
 
     public boolean contains(String dimension, double px, double py, double pz) {
         if (!enabled || !isInDimension(dimension)) return false;

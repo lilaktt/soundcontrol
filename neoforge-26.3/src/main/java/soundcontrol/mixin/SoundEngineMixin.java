@@ -28,7 +28,7 @@ public abstract class SoundEngineMixin {
         SoundTracker.onSoundStarted(sound, Compat.soundId(sound));
     }
 
-    @WrapOperation(method = "play", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sounds/SoundEngine;calculateVolume(FLnet/minecraft/sounds/SoundSource;)F"))
+    @WrapOperation(method = {"play", "playWithoutEvent"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sounds/SoundEngine;calculateVolume(FLnet/minecraft/sounds/SoundSource;)F"))
     private float soundcontrol$initialVolume(SoundEngine engine, float volume, SoundSource category, Operation<Float> original, SoundInstance sound) {
         return original.call(engine, volume, category) * soundcontrol$modifier(sound);
     }

@@ -29,6 +29,7 @@ public class SoundListWidget extends ElementListWidget<SoundListWidget.SoundEntr
     private String lastSelectedMod = "all";
     private int lastViewMode = 0;
     private int lastFilterMode = 0;
+    private int longest = 0;
 
     public SoundListWidget(MinecraftClient client, int width, int height, int y, int itemHeight) {
         super(client, width, height, y, y + height, itemHeight); this.setRenderBackground(false); this.setRenderHorizontalShadows(false);
@@ -40,7 +41,18 @@ public class SoundListWidget extends ElementListWidget<SoundListWidget.SoundEntr
 
     @Override
     public int getRowWidth() {
-        return Math.max(260, Math.min(380, this.width - 16));
+        return fitRow(this.width, this.longest + 250, 300);
+    }
+
+    public static int fitRow(int listWidth, int wanted, int smallest) {
+        return Math.max(60, Math.min(listWidth - 26, Math.max(smallest, wanted)));
+    }
+
+    private static int longestName(Iterable<String> ids) {
+        var font = MinecraftClient.getInstance().textRenderer;
+        int longest = 0;
+        for (String id : ids) longest = Math.max(longest, font.getWidth(displayName(id)));
+        return longest;
     }
 
     @Override
@@ -60,6 +72,8 @@ public class SoundListWidget extends ElementListWidget<SoundListWidget.SoundEntr
             ids.addAll(Compat.clientSoundIds());
         }
         for (String id : ids) this.allEntries.add(new SoundEntry(id, viewMode, this));
+        this.longest = longestName(ids);
+        if (viewMode == 0) this.longest = Math.max(this.longest, longestName(GLOBAL_SOUNDS));
     }
 
     public void filter(String query, SoundCategory category, String selectedMod, int viewMode, int filterMode) {
@@ -76,7 +90,7 @@ public class SoundListWidget extends ElementListWidget<SoundListWidget.SoundEntr
             for (var e : SoundConfig.getSounds().entrySet()) {
                 if (e.getKey().startsWith("#mod:")) continue;
                 boolean match = filterMode == 2 ? e.getValue().favorite : SoundConfig.isEdited(e.getValue());
-                if (match && e.getKey().toLowerCase(Locale.ROOT).contains(lowerQuery)) ids.add(e.getKey());
+                if (match && matches(e.getKey(), lowerQuery)) ids.add(e.getKey());
             }
             for (String id : ids) this.addEntry(new SoundEntry(id, 1, this));
             this.setScrollAmount(0);
@@ -96,7 +110,7 @@ public class SoundListWidget extends ElementListWidget<SoundListWidget.SoundEntr
             } else {
                 match = true;
             }
-            if (match && id.toLowerCase(Locale.ROOT).contains(lowerQuery)) this.addEntry(entry);
+            if (match && matches(id, lowerQuery)) this.addEntry(entry);
         }
         this.setScrollAmount(0);
     }
@@ -107,7 +121,21 @@ public class SoundListWidget extends ElementListWidget<SoundListWidget.SoundEntr
         this.setScrollAmount(scroll);
     }
 
-    static String displayName(String soundId) {
+    public static boolean matches(String soundId, String lowerQuery) {
+        return soundId.toLowerCase(Locale.ROOT).contains(lowerQuery)
+                || soundId.startsWith("#global:") && displayName(soundId).toLowerCase(Locale.ROOT).contains(lowerQuery);
+    }
+
+    public static String fitName(String soundId, int width) {
+        var font = MinecraftClient.getInstance().textRenderer;
+        String name = displayName(soundId);
+        if (font.getWidth(name) <= width) return name;
+        if (name.startsWith("minecraft:")) name = name.substring("minecraft:".length());
+        if (font.getWidth(name) <= width) return name;
+        return font.trimToWidth(name, Math.max(0, width - font.getWidth("..."))) + "...";
+    }
+
+    public static String displayName(String soundId) {
         if (soundId.startsWith("#global:")) {
             return Text.translatable("text.soundcontrol.global." + soundId.substring("#global:".length())).getString();
         }
@@ -246,13 +274,13 @@ public class SoundListWidget extends ElementListWidget<SoundListWidget.SoundEntr
             var font = MinecraftClient.getInstance().textRenderer;
 
             String displayText = displayName(this.soundId);
-            int sliderWidth = Math.max(50, Math.min(100, entryWidth - 245 - 90 + 100));
-            int controls = 135 + sliderWidth;
-            int maxTextWidth = Math.max(20, entryWidth - controls - 10);
-            String truncated = font.trimToWidth(displayText, maxTextWidth);
-            if (truncated.length() < displayText.length()) {
-                truncated = font.trimToWidth(displayText, maxTextWidth - font.getWidth("...")) + "...";
-            }
+            int spare = entryWidth - 170 - Math.min(this.parentList.longest, 240);
+            int gap = spare < 24 ? 2 : 5;
+            int muteWidth = spare < 24 ? 38 : 50;
+            int sliderWidth = Math.max(50, Math.min(100, 50 + spare - 24));
+            int controls = 60 + muteWidth + sliderWidth + gap * 5;
+            int maxTextWidth = Math.max(20, entryWidth - controls - 6);
+            String truncated = fitName(this.soundId, maxTextWidth);
 
             boolean showCopied = System.currentTimeMillis() - this.copiedAt < 2000;
             int color = showCopied ? 0xFF55FF55 : this.soundId.startsWith("#global:") ? 0xFFFFAA00 : 0xFFFFFFFF;
@@ -275,25 +303,30 @@ public class SoundListWidget extends ElementListWidget<SoundListWidget.SoundEntr
             if (!playing) this.playingInstance = null;
             this.playButton.setMessage(Text.literal(playing ? "■" : "▶"));
 
-            this.playButton.setX(x + entryWidth - controls);
+            int cx = x + entryWidth - controls;
+            this.playButton.setX(cx);
             this.playButton.setY(y);
             this.playButton.render(context, mouseX, mouseY, tickDelta);
 
-            this.muteButton.setX(x + entryWidth - controls + 25);
+            cx += 20 + gap;
+            this.muteButton.setWidth(muteWidth);
+            this.muteButton.setX(cx);
             this.muteButton.setY(y);
             this.muteButton.render(context, mouseX, mouseY, tickDelta);
 
             this.volumeSlider.setWidth(sliderWidth);
             this.volumeSlider.setCompact(sliderWidth < 90);
-            this.volumeSlider.setX(x + entryWidth - 55 - sliderWidth);
+            cx += muteWidth + gap;
+            this.volumeSlider.setX(cx);
             this.volumeSlider.setY(y);
             this.volumeSlider.render(context, mouseX, mouseY, tickDelta);
 
-            this.favoriteButton.setX(x + entryWidth - 50);
+            cx += sliderWidth + gap;
+            this.favoriteButton.setX(cx);
             this.favoriteButton.setY(y);
             this.favoriteButton.render(context, mouseX, mouseY, tickDelta);
 
-            this.resetButton.setX(x + entryWidth - 25);
+            this.resetButton.setX(cx + 20 + gap);
             this.resetButton.setY(y);
             this.resetButton.render(context, mouseX, mouseY, tickDelta);
         }

@@ -1,4 +1,4 @@
-# Unified sources for all 17 modules
+# Unified sources for all 19 modules
 
 Every Fabric and NeoForge module shares one set of screens, renderers and config code. The shared code is written
 once in `templates/` against the newest API (Minecraft 26.2, official names). `generate.py` rewrites it for each
